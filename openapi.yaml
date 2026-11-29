@@ -1,0 +1,561 @@
+openapi: 3.0.3
+info:
+  title: SIG-Log Customer API
+  version: 0.1.0
+  description: |
+    API do módulo **SIG-Log Customer** (CRM, SAC e Portal do Cliente) - Squad 06.
+
+    **STATUS: RASCUNHO.** Os endpoints, exceto `GET /claims/{id}`, vêm da lista de
+    exemplo do material do projeto. Os corpos de requisição/resposta são
+    **propostas da equipe** e devem seguir `docs/09_database.md`.
+servers:
+  - url: http://localhost:8000
+    description: Ambiente local (exemplo)
+tags:
+  - name: Clientes
+  - name: Cotações
+  - name: Pedidos
+  - name: Rastreamento
+  - name: SAC
+  - name: Sinistros
+  - name: Avaliações
+security:
+  - bearerAuth: []
+paths:
+  /customers:
+    post:
+      tags: [Clientes]
+      summary: Cadastrar cliente (UC01)
+      operationId: createCustomer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerCreate'
+            example:
+              tipoPessoa: PJ
+              nome: Indústria Exemplo Ltda
+              documento: '12345678000199'
+              email: compras@exemplo.com.br
+              telefone: '81999990000'
+      responses:
+        '201':
+          description: Cliente criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /quotes:
+    post:
+      tags: [Cotações]
+      summary: Solicitar cotação (UC02)
+      description: Publica o evento `CotacaoSolicitada`.
+      operationId: createQuote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteCreate'
+      responses:
+        '201':
+          description: Cotação registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /orders:
+    post:
+      tags: [Pedidos]
+      summary: Criar pedido (UC03)
+      description: Publica o evento `PedidoCriado`, consumido por WMS e Financeiro.
+      operationId: createOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderCreate'
+      responses:
+        '201':
+          description: Pedido criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /orders/{id}:
+    get:
+      tags: [Pedidos]
+      summary: Consultar pedido (UC04)
+      operationId: getOrder
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Pedido encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /orders/{id}/tracking:
+    get:
+      tags: [Rastreamento]
+      summary: Consultar rastreamento do pedido (UC05)
+      description: Os dados vêm do módulo de Rastreamento (contrato a validar).
+      operationId: getOrderTracking
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Rastreamento do pedido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tracking'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Módulo de Rastreamento indisponível
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /tickets:
+    post:
+      tags: [SAC]
+      summary: Abrir atendimento/ticket (UC06)
+      description: Publica o evento `ChamadoAberto`.
+      operationId: createTicket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketCreate'
+      responses:
+        '201':
+          description: Ticket criado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ticket'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /claims:
+    post:
+      tags: [Sinistros]
+      summary: Registrar sinistro (UC07)
+      description: Publica o evento `SinistroRegistrado`, consumido pelo Financeiro.
+      operationId: createClaim
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimCreate'
+      responses:
+        '201':
+          description: Sinistro registrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Claim'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /claims/{id}:
+    get:
+      tags: [Sinistros]
+      summary: Consultar sinistro (UC08)
+      description: '**Proposta da equipe**: endpoint não consta na lista de exemplo do material, mas é necessário para o UC08.'
+      operationId: getClaim
+      x-origem: proposta
+      parameters:
+        - $ref: '#/components/parameters/IdPath'
+      responses:
+        '200':
+          description: Sinistro encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Claim'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /feedback:
+    post:
+      tags: [Avaliações]
+      summary: Avaliar atendimento ou entrega (UC09 e UC10)
+      description: >
+        Para `tipo = ATENDIMENTO`, informar `ticketId`. Para `tipo = ENTREGA`,
+        informar `pedidoId` (publica `EntregaAvaliada`).
+      operationId: createFeedback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedbackCreate'
+            example:
+              tipo: ENTREGA
+              pedidoId: 7c9e6679-7425-40de-944b-e07fc1f90ae7
+              nota: 5
+              comentario: Entrega no prazo.
+      responses:
+        '201':
+          description: Avaliação registrada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Feedback'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    IdPath:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  responses:
+    BadRequest:
+      description: Dados inválidos
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Não autenticado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Forbidden:
+      description: Sem permissão para este recurso
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: Recurso não encontrado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Conflict:
+      description: 'Conflito (ex.: documento ou e-mail já cadastrado)'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Error:
+      type: object
+      required: [codigo, mensagem]
+      properties:
+        codigo:
+          type: string
+          example: VALIDACAO
+        mensagem:
+          type: string
+          example: Descrição do erro
+        detalhes:
+          type: array
+          items:
+            type: string
+    Location:
+      type: object
+      required: [cidade, uf]
+      properties:
+        cidade:
+          type: string
+          example: Recife
+        uf:
+          type: string
+          minLength: 2
+          maxLength: 2
+          example: PE
+        cep:
+          type: string
+          example: '50000000'
+    CustomerCreate:
+      type: object
+      required: [tipoPessoa, nome, documento, email]
+      properties:
+        tipoPessoa:
+          type: string
+          enum: [PF, PJ]
+        nome:
+          type: string
+        documento:
+          type: string
+          description: CPF ou CNPJ, somente números
+        email:
+          type: string
+          format: email
+        telefone:
+          type: string
+    Customer:
+      allOf:
+        - $ref: '#/components/schemas/CustomerCreate'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            status:
+              type: string
+              enum: [ATIVO, INATIVO]
+            criadoEm:
+              type: string
+              format: date-time
+    QuoteCreate:
+      type: object
+      required: [clienteId, origem, destino, descricaoCarga, pesoKg]
+      properties:
+        clienteId:
+          type: string
+          format: uuid
+        origem:
+          $ref: '#/components/schemas/Location'
+        destino:
+          $ref: '#/components/schemas/Location'
+        descricaoCarga:
+          type: string
+        pesoKg:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+        volumeM3:
+          type: number
+        valorDeclarado:
+          type: number
+          minimum: 0
+    Quote:
+      allOf:
+        - $ref: '#/components/schemas/QuoteCreate'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            status:
+              type: string
+              enum: [SOLICITADA, RESPONDIDA, ACEITA, RECUSADA, EXPIRADA]
+            valorEstimado:
+              type: number
+              nullable: true
+            prazoEstimadoDias:
+              type: integer
+              nullable: true
+            validadeAte:
+              type: string
+              format: date-time
+              nullable: true
+            criadoEm:
+              type: string
+              format: date-time
+    OrderCreate:
+      type: object
+      required: [clienteId, descricaoCarga, pesoKg]
+      description: Se `cotacaoId` for informado, origem e destino podem ser herdados da cotação.
+      properties:
+        clienteId:
+          type: string
+          format: uuid
+        cotacaoId:
+          type: string
+          format: uuid
+        origem:
+          $ref: '#/components/schemas/Location'
+        destino:
+          $ref: '#/components/schemas/Location'
+        descricaoCarga:
+          type: string
+        pesoKg:
+          type: number
+        volumeM3:
+          type: number
+        valorDeclarado:
+          type: number
+    Order:
+      allOf:
+        - $ref: '#/components/schemas/OrderCreate'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            numero:
+              type: integer
+              format: int64
+              example: 1001
+            status:
+              type: string
+              enum: [CRIADO, EM_SEPARACAO, EM_TRANSITO, ENTREGUE, CANCELADO]
+            criadoEm:
+              type: string
+              format: date-time
+    Tracking:
+      type: object
+      properties:
+        pedidoId:
+          type: string
+          format: uuid
+        statusRastreamento:
+          type: string
+          example: EM_TRANSITO
+        ultimaAtualizacao:
+          type: string
+          format: date-time
+        ultimaLocalizacao:
+          type: string
+          example: Recife - PE
+    TicketCreate:
+      type: object
+      required: [clienteId, assunto]
+      properties:
+        clienteId:
+          type: string
+          format: uuid
+        pedidoId:
+          type: string
+          format: uuid
+        categoria:
+          type: string
+          enum: [DUVIDA, RECLAMACAO, SOLICITACAO, OUTRO]
+        assunto:
+          type: string
+        descricao:
+          type: string
+    Ticket:
+      allOf:
+        - $ref: '#/components/schemas/TicketCreate'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            prioridade:
+              type: string
+              enum: [BAIXA, MEDIA, ALTA]
+            status:
+              type: string
+              enum: [ABERTO, EM_ATENDIMENTO, AGUARDANDO_CLIENTE, RESOLVIDO, FECHADO]
+            slaLimite:
+              type: string
+              format: date-time
+            criadoEm:
+              type: string
+              format: date-time
+    ClaimCreate:
+      type: object
+      required: [pedidoId, tipo, descricao]
+      properties:
+        pedidoId:
+          type: string
+          format: uuid
+        tipo:
+          type: string
+          enum: [AVARIA, EXTRAVIO, FALTA, OUTRO]
+        descricao:
+          type: string
+        valorEstimadoPrejuizo:
+          type: number
+          minimum: 0
+    Claim:
+      allOf:
+        - $ref: '#/components/schemas/ClaimCreate'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            clienteId:
+              type: string
+              format: uuid
+            status:
+              type: string
+              enum: [REGISTRADO, EM_ANALISE, APROVADO, NEGADO, INDENIZADO]
+            criadoEm:
+              type: string
+              format: date-time
+    FeedbackCreate:
+      type: object
+      required: [tipo, nota]
+      properties:
+        tipo:
+          type: string
+          enum: [ATENDIMENTO, ENTREGA]
+        ticketId:
+          type: string
+          format: uuid
+          description: Obrigatório quando tipo = ATENDIMENTO
+        pedidoId:
+          type: string
+          format: uuid
+          description: Obrigatório quando tipo = ENTREGA
+        nota:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comentario:
+          type: string
+    Feedback:
+      allOf:
+        - $ref: '#/components/schemas/FeedbackCreate'
+        - type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            clienteId:
+              type: string
+              format: uuid
+            criadoEm:
+              type: string
+              format: date-time

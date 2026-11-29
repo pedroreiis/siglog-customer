@@ -1,0 +1,18 @@
+# Segredos (NUNCA subir para o GitHub)
+.env
+.env.*
+!.env.example
+
+# Dependências e builds
+node_modules/
+dist/
+build/
+.venv/
+__pycache__/
+
+# Sistema e editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+*.log
