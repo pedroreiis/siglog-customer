@@ -100,33 +100,28 @@ const acts={
  avaliacao:d=>{const[tp,id]=d.alvo.split(':');return db.add('avaliacao',{cliente_id:cli.id,tipo:tp,[tp==='ENTREGA'?'pedido_id':'ticket_id']:id,nota:+d.nota,comentario:d.comentario||null})},
  async login(d){const{data,error}=await sb.auth.signInWithPassword(d);if(error)throw new Error(/confirm/i.test(error.message)?'Confirme seu e-mail antes de entrar (veja a caixa de entrada e o spam).':'E-mail ou senha inválidos');afterLogin(data.user)},
  async cad(d){await mkCli(window._u,d)},
- async signup(d){
-  if(d.password!==d.password2)
-    throw new Error('As senhas não coincidem. Digite a mesma senha nos dois campos.');
+ async signup(d){if(d.password!==d.password2)throw new Error('As senhas não coincidem. Digite a mesma senha nos dois campos.');const{data,error}=await sb.auth.signUp({
+  email:d.email,
+  password:d.password,
+  options:{
+    emailRedirectTo:'http://127.0.0.1:5500/frontend/index.html'
+  }
+})
+  if(data.session)return mkCli(data.user,x);try{localStorage.setItem('sl_pend_'+d.email,JSON.stringify(x))}catch(e){}toast('Conta criada! Confirme o e-mail e depois entre: seu cadastro será concluído sozinho.');showLogin()}};
+document.addEventListener('submit',async e=>{const f=e.target.closest('form[data-act]');if(!f)return;e.preventDefault();const a=f.dataset.act;
+ try{await acts[a](Object.fromEntries(new FormData(f)));if(!['login','cad','signup'].includes(a)){toast('Salvo com sucesso!');draw()}}catch(x){toast(msg(x),1)}});
+document.addEventListener('click',async e=>{
+ if(e.target.id==='m')return $('#m').classList.remove('on');
+ const b=e.target.closest('[data-do]');if(!b)return;const a=b.dataset.do,id=b.dataset.id;
+ try{
+  if(a==='x')$('#m').classList.remove('on');
+  else if(a==='track')track(id);
+  else if(a==='advP'){await db.upd('pedido',id,{status:NEXT[D.pedido.find(p=>p.id===id).status]});draw()}
+  else if(a==='advT'){await db.upd('ticket',id,{status:'RESOLVIDO'});draw()}
+  else if(a==='out'){if(DEMO){T.forEach(t=>S.set(t,[]));draw();toast('Dados da demonstração apagados')}else{await sb.auth.signOut();showLogin()}}
+  else if(a==='showSignup')showSignup();
+  else if(a==='showLogin')showLogin();
+ }catch(x){toast(msg(x),1)}});
 
-  const {data,error}=await sb.auth.signUp({
-    email:d.email,
-    password:d.password,
-    options:{
-      emailRedirectTo:'http://127.0.0.1:5500/frontend/index.html'
-    }
-  });
-
-  if(error)throw error;
-
-  const x={
-    tipo_pessoa:d.tipo_pessoa,
-    nome:d.nome,
-    documento:d.documento,
-    telefone:d.telefone
-  };
-
-  if(data.session)return mkCli(data.user,x);
-
-  try{
-    localStorage.setItem('sl_pend_'+d.email,JSON.stringify(x));
-  }catch(e){}
-
-  toast('Conta criada! Confirme o e-mail e depois entre: seu cadastro será concluído sozinho.');
-  showLogin()
-}};
+if(DEMO){cli={id:'demo',nome:'Cliente Demonstração',email:'demo@siglog.local'};start()}
+else{sb=supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_KEY);sb.auth.getSession().then(({data})=>data.session?afterLogin(data.session.user):showLogin())}
