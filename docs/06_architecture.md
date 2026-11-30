@@ -2,6 +2,25 @@
 
 > **Legenda:** **[Oficial]** = definido no material do projeto · **[Proposta]** = sugestão da equipe, a validar.
 
+## 0. Estado atual da implementação
+
+> Esta seção descreve o que **existe hoje**. O restante do documento descreve a **arquitetura alvo** prevista no material do projeto.
+
+```
+Frontend (HTML/CSS/JS) ──► Supabase (Auth + API de dados) ──► PostgreSQL (8 tabelas + RLS)
+```
+
+| Situação | Itens |
+|---|---|
+| **Implementado** | Frontend; login e cadastro via Supabase Auth; banco PostgreSQL no Supabase; RLS, permissões (`GRANT`) e políticas de acesso (testadas por simulação no SQL Editor, ainda não validadas em uso real) |
+| **Documentado, ainda não implementado** | API REST própria e `openapi.yaml` como contrato (ainda sem serviço que o implemente); mensageria e publicação de eventos; integração com WMS, Financeiro e Rastreamento; Docker e Docker Compose; pipeline CI/CD; observabilidade; testes de carga |
+
+**Consequências desta etapa:**
+
+- Não há camada de aplicação/domínio própria: validações e regras de negócio ficam nas restrições (`CHECK`, chaves, `UNIQUE`) e nas políticas do banco.
+- O rastreamento (UC05) é **simulado** no frontend, a partir do status do pedido.
+- Status de pedido, valor de cotação e dados de satisfação deveriam ser gravados por um backend (`service_role`), que ainda não existe; por isso, no protótipo, o cliente pode preencher campos que seriam do sistema (limitação já registrada em `database/policies.sql`).
+
 ## 1. Visão geral **[Oficial]**
 
 Microsserviço com arquitetura em camadas, DDD, API REST documentada em OpenAPI, comunicação assíncrona por mensageria e persistência isolada em PostgreSQL.

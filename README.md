@@ -91,7 +91,7 @@ Casos de uso previstos no material do projeto **[Oficial]**:
 | Mensageria | RabbitMQ ou Kafka | **[Oficial]** |
 | Contêineres | Docker e Docker Compose | **[Oficial]** |
 | CI/CD | GitHub Actions | **[Oficial]** |
-| Frontend | A definir pelo responsável | Pendente |
+| Frontend | HTML, CSS e JavaScript puros (`frontend/index.html`, `styles.css` e `app.js`) | Proposta (a validar com Joao) |
 | Linguagem/framework do backend | A definir | Pendente |
 
 ## 6. Arquitetura
@@ -116,6 +116,15 @@ Visão geral **[Oficial]**: arquitetura em camadas, com DDD, comunicação REST 
 │ Logs / Metrics / Tracing         │
 └──────────────────────────────────┘
 ```
+
+**Estado atual da implementação:**
+
+| | Situação |
+|---|---|
+| **Implementado** | Frontend (HTML, CSS e JavaScript) que conversa **direto com o Supabase** (login e cadastro pelo Supabase Auth, leitura e gravação nas tabelas); banco PostgreSQL com 8 tabelas; RLS e políticas de acesso, testadas por simulação no SQL Editor |
+| **Documentado, ainda não implementado** | API REST própria (`openapi.yaml`), mensageria RabbitMQ/Kafka e publicação de eventos, integração com WMS, Financeiro e Rastreamento, Docker/Compose, CI/CD, observabilidade e testes de carga |
+
+Hoje **não existe backend próprio**: as regras de negócio são garantidas apenas pelas restrições e políticas do banco. A arquitetura em camadas acima é a **arquitetura alvo**. Os eventos (`PedidoCriado`, `SinistroRegistrado` etc.) estão especificados em [`docs/08_events.md`](docs/08_events.md), mas **nenhum evento é publicado ainda**.
 
 **Integrações [Oficial]:**
 
@@ -173,7 +182,15 @@ cp .env.example .env     # depois preencha o .env com os dados do Supabase
 
 ## 9. Como executar
 
-> Os comandos de execução do frontend e do backend serão adicionados aqui pelos responsáveis quando a implementação existir. Nenhum comando foi inventado neste README.
+**Frontend (protótipo):**
+
+```bash
+cd frontend
+python3 -m http.server 8000
+# abra http://localhost:8000 no navegador
+```
+
+Sem configuração, abre em **modo demonstração** (dados salvos só no navegador). Para usar o Supabase, preencha `SUPABASE_URL` e `SUPABASE_KEY` (chave **anon**) no início do arquivo `frontend/app.js`. O backend ainda não existe.
 
 Enquanto isso, é possível:
 
@@ -230,8 +247,8 @@ Outros arquivos: [`openapi.yaml`](openapi.yaml), [`database/schema.sql`](databas
 |---|---|
 | Documentação (`docs/`) | Rascunho completo, aguardando revisão da equipe |
 | Contrato da API (`openapi.yaml`) | Rascunho, aguardando revisão |
-| Modelo de dados (`schema.sql`) | Executado no Supabase em teste; RLS ligado sem políticas; revisão do Lucas pendente |
-| Frontend | A cargo de Joao Neves; status a atualizar |
+| Modelo de dados e políticas (`schema.sql`, `policies.sql`) | Executados no Supabase; políticas testadas por simulação no SQL Editor (cliente, atendente e não logado); ainda não validadas com login real pelo frontend; revisão do Lucas pendente |
+| Frontend | Protótipo em HTML/CSS/JS (modo demonstração funcionando; integração com Supabase escrita, ainda não testada); a validar com Joao |
 | Backend / API implementada | Não iniciado neste repositório |
 | Integração com outros módulos | Planejada; contratos a validar com as outras equipes |
 | Observabilidade, CI/CD e testes de carga | Planejados (apenas documentados) |
